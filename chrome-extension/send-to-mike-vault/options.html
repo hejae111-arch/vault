@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Send to Mike Vault — Options</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="options-body">
+  <div class="hud-card">
+    <div class="hud-header">
+      <h1 class="hud-title">MIKE VAULT // EXTENSION OPTIONS</h1>
+      <span class="hud-badge">SETTINGS</span>
+    </div>
+
+    <p class="help-text">
+      Configure your Mike Vault store URL and Developer API token (generated inside Mike Vault &rarr; Profile &rarr; Developer Studio &rarr; Connect AI Studio).
+      Credentials stay safely in Chrome extension storage and are never injected into web pages.
+    </p>
+
+    <div class="field">
+      <label for="storeUrl">Store Base URL (HTTPS)</label>
+      <input id="storeUrl" type="url" placeholder="https://your-mike-vault-backend.run.app" />
+    </div>
+
+    <div class="field">
+      <label for="developerToken">Developer API Token</label>
+      <div class="inline-row">
+        <input id="developerToken" type="password" placeholder="mv_live_..." />
+        <button id="toggleTokenBtn" class="btn btn-secondary" type="button">Show</button>
+      </div>
+    </div>
+
+    <button id="saveBtn" class="btn" type="button">Save Settings</button>
+    <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>

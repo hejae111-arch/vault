@@ -1,0 +1,80 @@
+name: Build Signed APK and Publish to Mike Vault
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Decode upload keystore from GitHub Secret
+        run: |
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "ERROR: KEYSTORE_BASE64 secret is not set."
+            exit 1
+          fi
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "${{ github.workspace }}/my-upload-key.jks"
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Locate built release APK
+        id: apk
+        run: |
+          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "ERROR: Signed release APK not found."
+            exit 1
+          fi
+          echo "apk_path=$APK_FILE" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$APK_FILE" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Attach signed APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.apk.outputs.apk_path }}
+
+      - name: Publish release APK to Mike Vault store
+        if: ${{ secrets.STORE_PUBLISH_URL != '' }}
+        env:
+          STORE_API_TOKEN: ${{ secrets.STORE_API_TOKEN }}
+          STORE_PUBLISH_URL: ${{ secrets.STORE_PUBLISH_URL }}
+        run: |
+          if [ -z "$STORE_API_TOKEN" ]; then
+            echo "ERROR: STORE_API_TOKEN secret is not set."
+            exit 1
+          fi
+          curl --fail-with-body -X POST "$STORE_PUBLISH_URL/api/publish" \
+            -H "Authorization: Bearer $STORE_API_TOKEN" \
+            -F "appName=Mike Vault" \
+            -F "packageName=com.aistudio.mikevault.kxmqrz" \
+            -F "version=${{ github.event.release.tag_name }}" \
+            -F "description=${{ github.event.release.body }}" \
+            -F "category=Tools & Productivity" \
+            -F "apk=@${{ steps.apk.outputs.apk_path }}"

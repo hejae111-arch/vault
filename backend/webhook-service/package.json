@@ -1,0 +1,14 @@
+{
+  "name": "mike-vault-webhook-service",
+  "version": "1.0.0",
+  "description": "Cloud Run backend endpoint for /api/publish and signed GitHub Release APK webhooks for Mike Vault.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "firebase-admin": "^13.0.0",
+    "node-apk": "^2.0.2"
+  }
+}

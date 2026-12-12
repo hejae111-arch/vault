@@ -1,0 +1,514 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-.]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token && request.auth.token.email == 'hejae111@gmail.com' && 'email_verified' in request.auth.token && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= 500));
+    }
+
+    function isBoundedImageList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= 100000));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 200)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.role in ['user', 'developer', 'admin'] &&
+             data.isBanned is bool &&
+             data.aiRecommendationsEnabled is bool &&
+             data.notifyNewApps is bool &&
+             data.notifyAppUpdates is bool &&
+             data.notifyWishlistUpdates is bool &&
+             data.consentAccepted is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWishlistItem(data) {
+      return data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 128 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+             (!('iconUrl' in data) || data.iconUrl == null || (data.iconUrl is string && data.iconUrl.size() <= 1000)) &&
+             (!('appType' in data) || data.appType == null || (data.appType is string && data.appType.size() <= 40)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidDownloadRecord(data) {
+      return data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 128 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+             data.packageName is string && data.packageName.size() <= 200 &&
+             data.versionName is string && data.versionName.size() <= 50 &&
+             data.versionCode is int && data.versionCode >= 0 &&
+             data.verifiedSha256 is string && data.verifiedSha256.size() <= 128 &&
+             (!('category' in data) || data.category == null || (data.category is string && data.category.size() <= 60)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 500 &&
+             data.type in ['new_app', 'app_update', 'wishlist_update', 'admin_notice'] &&
+             (!('appId' in data) || data.appId == null || (data.appId is string && data.appId.size() <= 128)) &&
+             data.isRead is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidDeveloperToken(data) {
+      return data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.tokenHash is string && data.tokenHash.size() == 64 &&
+             data.tokenPrefix is string && data.tokenPrefix.size() >= 4 && data.tokenPrefix.size() <= 20 &&
+             data.revoked is bool &&
+             (!('githubRepo' in data) || data.githubRepo == null || (data.githubRepo is string && data.githubRepo.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAiPlayUsage(data) {
+      return data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 128 &&
+             data.playCountToday is int && data.playCountToday >= 0 && data.playCountToday <= 100000 &&
+             data.lastPlayedDay is string && data.lastPlayedDay.size() <= 20 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApp(data) {
+      return data.developerId is string && data.developerId.size() >= 1 && data.developerId.size() <= 128 &&
+             data.developerName is string && data.developerName.size() >= 1 && data.developerName.size() <= 100 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.tagline is string && data.tagline.size() <= 160 &&
+             data.packageName is string && data.packageName.size() <= 200 &&
+             data.appType in ['android_apk', 'web_url', 'android_game_apk', 'web_game_url'] &&
+             data.isGame is bool &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.description is string && data.description.size() <= 4000 &&
+             data.whatsNew is string && data.whatsNew.size() <= 1000 &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40 &&
+             data.versionCode is int && data.versionCode >= 1 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 &&
+             data.apkUrl is string && data.apkUrl.size() <= 1000 &&
+             data.webUrl is string && data.webUrl.size() <= 1000 &&
+             data.sha256Hash is string && data.sha256Hash.size() <= 128 &&
+             data.iconUrl is string && data.iconUrl.size() <= 40000 &&
+             isBoundedImageList(data.screenshotUrls, 8) &&
+             isBoundedList(data.permissions, 60) &&
+             data.githubRepo is string && data.githubRepo.size() <= 300 &&
+             data.preferredOrientation in ['auto', 'portrait', 'landscape'] &&
+             data.playerMode in ['none', 'single', 'multiplayer'] &&
+             isBoundedList(data.controls, 6) &&
+             data.ageRating in ['Everyone', 'Teen', '17+'] &&
+             data.usesAi is bool &&
+             data.needsInternet is bool &&
+             data.aiPlayLimitPerUser is int && data.aiPlayLimitPerUser >= 0 &&
+             data.status in ['pending', 'approved', 'rejected', 'broken_hidden', 'removed'] &&
+             data.aiSafetyRiskLabel is string && data.aiSafetyRiskLabel.size() <= 60 &&
+             data.aiSafetySummary is string && data.aiSafetySummary.size() <= 1000 &&
+             data.averageRating is number && data.averageRating >= 0 && data.averageRating <= 5 &&
+             data.ratingCount is int && data.ratingCount >= 0 &&
+             data.downloadCount is int && data.downloadCount >= 0 &&
+             data.recentDownloadCount is int && data.recentDownloadCount >= 0 &&
+             data.isFeatured is bool &&
+             (!('sourceAccountId' in data) || (data.sourceAccountId is string && data.sourceAccountId.size() <= 128)) &&
+             (!('sourceAccountLabel' in data) || (data.sourceAccountLabel is string && data.sourceAccountLabel.size() <= 80)) &&
+             (!('sourceAccountEmail' in data) || (data.sourceAccountEmail is string && data.sourceAccountEmail.size() <= 200)) &&
+             (!('sourceLink' in data) || (data.sourceLink is string && data.sourceLink.size() <= 1000)) &&
+             (!('embeddable' in data) || data.embeddable is bool) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConnectedAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.googleEmail is string && data.googleEmail.size() >= 3 && data.googleEmail.size() <= 200 &&
+             (!('githubRepo' in data) || (data.githubRepo is string && data.githubRepo.size() <= 300)) &&
+             (!('githubUsername' in data) || (data.githubUsername is string && data.githubUsername.size() <= 100)) &&
+             (!('webhookSecretHash' in data) || (data.webhookSecretHash is string && data.webhookSecretHash.size() <= 128)) &&
+             (!('webhookSecretPrefix' in data) || (data.webhookSecretPrefix is string && data.webhookSecretPrefix.size() <= 32)) &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppVersion(data) {
+      return data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 128 &&
+             data.developerId is string && data.developerId.size() >= 1 && data.developerId.size() <= 128 &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40 &&
+             data.versionCode is int && data.versionCode >= 1 &&
+             data.sha256Hash is string && data.sha256Hash.size() <= 128 &&
+             data.apkUrl is string && data.apkUrl.size() <= 1000 &&
+             data.webUrl is string && data.webUrl.size() <= 1000 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 &&
+             data.whatsNew is string && data.whatsNew.size() <= 1000 &&
+             isBoundedList(data.permissions, 60) &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReview(data) {
+      return data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 128 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() <= 1500 &&
+             data.developerReply is string && data.developerReply.size() <= 1500 &&
+             data.helpfulCount is int && data.helpfulCount >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReport(data) {
+      return data.appId is string && data.appId.size() >= 1 && data.appId.size() <= 128 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+             data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.reason in ['malware', 'scam', 'copyright', 'inappropriate', 'broken_link', 'other'] &&
+             data.details is string && data.details.size() <= 1500 &&
+             data.status in ['open', 'resolved', 'dismissed'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       (incoming().role in ['user', 'developer'] || isAdmin()) &&
+                       incoming().isBanned == false &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'isBanned', 'aiRecommendationsEnabled', 'notifyNewApps', 'notifyAppUpdates', 'notifyWishlistUpdates', 'consentAccepted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'isBanned', 'aiRecommendationsEnabled', 'notifyNewApps', 'notifyAppUpdates', 'notifyWishlistUpdates', 'consentAccepted', 'createdAt', 'updatedAt']) &&
+                       isValidUser(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isAdmin() || (
+                         request.auth.uid == userId &&
+                         incoming().isBanned == existing().isBanned &&
+                         (incoming().role == existing().role || incoming().role in ['user', 'developer']) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'role', 'aiRecommendationsEnabled', 'notifyNewApps', 'notifyAppUpdates', 'notifyWishlistUpdates', 'consentAccepted', 'updatedAt'])
+                       ));
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+
+      match /wishlist/{appId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(appId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(appId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['appId', 'appName', 'createdAt']) &&
+                         incoming().keys().hasOnly(['appId', 'appName', 'iconUrl', 'appType', 'createdAt']) &&
+                         isValidWishlistItem(incoming());
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(appId) && request.auth.uid == userId;
+      }
+
+      match /downloads/{downloadId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(downloadId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(downloadId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['appId', 'appName', 'packageName', 'versionName', 'versionCode', 'verifiedSha256', 'createdAt']) &&
+                         incoming().keys().hasOnly(['appId', 'appName', 'packageName', 'versionName', 'versionCode', 'verifiedSha256', 'category', 'createdAt']) &&
+                         isValidDownloadRecord(incoming());
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(downloadId) && request.auth.uid == userId;
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         (request.auth.uid == userId || isAdmin()) &&
+                         incoming().keys().hasAll(['title', 'body', 'type', 'isRead', 'createdAt']) &&
+                         incoming().keys().hasOnly(['title', 'body', 'type', 'appId', 'isRead', 'createdAt']) &&
+                         isValidNotification(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         request.auth.uid == userId &&
+                         isValidNotification(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && request.auth.uid == userId;
+      }
+
+      match /developer_tokens/{tokenId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(tokenId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(tokenId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['label', 'tokenHash', 'tokenPrefix', 'revoked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['label', 'tokenHash', 'tokenPrefix', 'revoked', 'githubRepo', 'createdAt', 'updatedAt']) &&
+                         isValidDeveloperToken(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(tokenId) &&
+                         request.auth.uid == userId &&
+                         isValidDeveloperToken(incoming()) &&
+                         incoming().tokenHash == existing().tokenHash &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['revoked', 'githubRepo', 'label', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(tokenId) && request.auth.uid == userId;
+      }
+
+      match /ai_play_usage/{appId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(appId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(appId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['appId', 'playCountToday', 'lastPlayedDay', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['appId', 'playCountToday', 'lastPlayedDay', 'updatedAt']) &&
+                         isValidAiPlayUsage(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(appId) &&
+                         request.auth.uid == userId &&
+                         isValidAiPlayUsage(incoming()) &&
+                         incoming().appId == existing().appId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['playCountToday', 'lastPlayedDay', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(appId) && request.auth.uid == userId;
+      }
+
+      match /connected_accounts/{accountId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(accountId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(accountId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'label', 'googleEmail', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'googleEmail', 'githubRepo', 'githubUsername', 'webhookSecretHash', 'webhookSecretPrefix', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidConnectedAccount(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(accountId) &&
+                         request.auth.uid == userId &&
+                         isValidConnectedAccount(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'googleEmail', 'githubRepo', 'githubUsername', 'webhookSecretHash', 'webhookSecretPrefix', 'status', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(accountId) && request.auth.uid == userId;
+      }
+    }
+
+    match /apps/{appId} {
+      allow get: if isSignedIn() && isValidId(appId) && (
+        existing().status == 'approved' ||
+        existing().developerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().status == 'approved' ||
+        existing().developerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isSignedIn() &&
+                       isValidId(appId) &&
+                       isValidApp(incoming()) &&
+                       incoming().developerId == request.auth.uid &&
+                       (incoming().status == 'pending' || isAdmin()) &&
+                       incoming().keys().hasAll([
+                         'developerId', 'developerName', 'name', 'tagline', 'packageName', 'appType',
+                         'isGame', 'category', 'description', 'whatsNew', 'versionName', 'versionCode',
+                         'sizeBytes', 'apkUrl', 'webUrl', 'sha256Hash', 'iconUrl', 'screenshotUrls',
+                         'permissions', 'githubRepo', 'preferredOrientation', 'playerMode', 'controls',
+                         'ageRating', 'usesAi', 'needsInternet', 'aiPlayLimitPerUser', 'status',
+                         'aiSafetyRiskLabel', 'aiSafetySummary', 'averageRating', 'ratingCount',
+                         'downloadCount', 'recentDownloadCount', 'isFeatured', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'developerId', 'developerName', 'name', 'tagline', 'packageName', 'appType',
+                         'isGame', 'category', 'description', 'whatsNew', 'versionName', 'versionCode',
+                         'sizeBytes', 'apkUrl', 'webUrl', 'sha256Hash', 'iconUrl', 'screenshotUrls',
+                         'permissions', 'githubRepo', 'preferredOrientation', 'playerMode', 'controls',
+                         'ageRating', 'usesAi', 'needsInternet', 'aiPlayLimitPerUser', 'status',
+                         'aiSafetyRiskLabel', 'aiSafetySummary', 'averageRating', 'ratingCount',
+                         'downloadCount', 'recentDownloadCount', 'isFeatured',
+                         'sourceAccountId', 'sourceAccountLabel', 'sourceAccountEmail',
+                         'sourceLink', 'embeddable', 'createdAt', 'updatedAt'
+                       ]);
+      allow update: if isSignedIn() &&
+                       isValidId(appId) &&
+                       isValidApp(incoming()) &&
+                       incoming().developerId == existing().developerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().developerId == request.auth.uid &&
+                           incoming().status == 'pending' &&
+                           incoming().isFeatured == existing().isFeatured &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'tagline', 'packageName', 'appType', 'isGame', 'category',
+                             'description', 'whatsNew', 'versionName', 'versionCode', 'sizeBytes',
+                             'apkUrl', 'webUrl', 'sha256Hash', 'iconUrl', 'screenshotUrls',
+                             'permissions', 'githubRepo', 'preferredOrientation', 'playerMode',
+                             'controls', 'ageRating', 'usesAi', 'needsInternet',
+                             'aiPlayLimitPerUser', 'status', 'aiSafetyRiskLabel',
+                             'aiSafetySummary', 'sourceAccountId', 'sourceAccountLabel',
+                             'sourceAccountEmail', 'sourceLink', 'embeddable', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().status == 'approved' &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'downloadCount', 'recentDownloadCount', 'averageRating', 'ratingCount', 'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if isSignedIn() && isValidId(appId) && (isAdmin() || existing().developerId == request.auth.uid);
+
+      match /versions/{versionId} {
+        allow get: if isSignedIn() && isValidId(appId) && isValidId(versionId) && (
+          existing().status == 'approved' ||
+          existing().developerId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isSignedIn() && (
+          existing().status == 'approved' ||
+          existing().developerId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isSignedIn() &&
+                         isValidId(appId) &&
+                         isValidId(versionId) &&
+                         isValidAppVersion(incoming()) &&
+                         incoming().appId == appId &&
+                         incoming().developerId == request.auth.uid &&
+                         (incoming().status == 'pending' || isAdmin()) &&
+                         incoming().keys().hasAll([
+                           'appId', 'developerId', 'versionName', 'versionCode', 'sha256Hash',
+                           'apkUrl', 'webUrl', 'sizeBytes', 'whatsNew', 'permissions', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'appId', 'developerId', 'versionName', 'versionCode', 'sha256Hash',
+                           'apkUrl', 'webUrl', 'sizeBytes', 'whatsNew', 'permissions', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         exists(/databases/$(database)/documents/apps/$(appId));
+        allow update: if isSignedIn() &&
+                         isValidId(appId) &&
+                         isValidId(versionId) &&
+                         isValidAppVersion(incoming()) &&
+                         incoming().developerId == existing().developerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isAdmin();
+        allow delete: if isSignedIn() && isValidId(appId) && isValidId(versionId) && (isAdmin() || existing().developerId == request.auth.uid);
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isSignedIn() && isValidId(appId) && isValidId(reviewId);
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() &&
+                         isValidId(appId) &&
+                         isValidId(reviewId) &&
+                         isValidReview(incoming()) &&
+                         incoming().appId == appId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().helpfulCount == 0 &&
+                         incoming().keys().hasAll([
+                           'appId', 'userId', 'userName', 'rating', 'comment',
+                           'developerReply', 'helpfulCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'appId', 'userId', 'userName', 'rating', 'comment',
+                           'developerReply', 'helpfulCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         exists(/databases/$(database)/documents/apps/$(appId));
+        allow update: if isSignedIn() &&
+                         isValidId(appId) &&
+                         isValidId(reviewId) &&
+                         isValidReview(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           isAdmin() ||
+                           (
+                             existing().userId == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'updatedAt'])
+                           ) ||
+                           (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount', 'updatedAt']) &&
+                             incoming().helpfulCount >= existing().helpfulCount
+                           ) ||
+                           (
+                             get(/databases/$(database)/documents/apps/$(appId)).data.developerId == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['developerReply', 'updatedAt'])
+                           )
+                         );
+        allow delete: if isSignedIn() && isValidId(appId) && isValidId(reviewId) && (existing().userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'open' &&
+                       incoming().keys().hasAll(['appId', 'appName', 'reporterId', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['appId', 'appName', 'reporterId', 'reason', 'details', 'status', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isAdmin() &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isSignedIn() && isValidId(reportId) && isAdmin();
+    }
+  }
+}

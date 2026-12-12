@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Send to Mike Vault</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="popup-body">
+  <div class="hud-card">
+    <div class="hud-header">
+      <h1 class="hud-title">SEND TO MIKE VAULT</h1>
+      <span class="hud-badge">MV3</span>
+    </div>
+
+    <div class="field">
+      <label for="tabUrl">Active Tab URL</label>
+      <input id="tabUrl" type="url" readonly placeholder="Reading current tab URL..." />
+    </div>
+
+    <div class="field">
+      <label for="appName">Game or App Name</label>
+      <input id="appName" type="text" maxlength="80" placeholder="Enter game name..." />
+    </div>
+
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category">
+        <option value="Arcade">Arcade</option>
+        <option value="Action">Action</option>
+        <option value="Puzzle">Puzzle</option>
+        <option value="Strategy">Strategy</option>
+        <option value="Simulation">Simulation</option>
+        <option value="Racing">Racing</option>
+        <option value="AI Tools">AI Tools</option>
+        <option value="Utilities">Utilities</option>
+      </select>
+    </div>
+
+    <label class="checkbox-row">
+      <input id="isGame" type="checkbox" checked />
+      <span>Publish as Web Game</span>
+    </label>
+
+    <button id="sendBtn" class="btn" type="button">Send to store</button>
+    <button id="openOptionsBtn" class="btn btn-secondary" type="button">Extension Options (Token &amp; URL)</button>
+
+    <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

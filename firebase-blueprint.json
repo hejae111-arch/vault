@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Mike Vault user profile, role, notification preferences, and consent status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "developer", "admin"] },
+        "isBanned": { "type": "boolean" },
+        "aiRecommendationsEnabled": { "type": "boolean" },
+        "notifyNewApps": { "type": "boolean" },
+        "notifyAppUpdates": { "type": "boolean" },
+        "notifyWishlistUpdates": { "type": "boolean" },
+        "consentAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "role", "isBanned",
+        "aiRecommendationsEnabled", "notifyNewApps", "notifyAppUpdates",
+        "notifyWishlistUpdates", "consentAccepted", "createdAt", "updatedAt"
+      ]
+    },
+    "StoreApp": {
+      "title": "StoreApp",
+      "description": "An Android APK or Cloud Run web app/game published to Mike Vault.",
+      "type": "object",
+      "properties": {
+        "developerId": { "type": "string" },
+        "developerName": { "type": "string" },
+        "name": { "type": "string" },
+        "tagline": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appType": { "type": "string", "enum": ["android_apk", "web_url", "android_game_apk", "web_game_url"] },
+        "isGame": { "type": "boolean" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "whatsNew": { "type": "string" },
+        "versionName": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "sizeBytes": { "type": "integer" },
+        "apkUrl": { "type": "string" },
+        "webUrl": { "type": "string" },
+        "sha256Hash": { "type": "string" },
+        "iconUrl": { "type": "string" },
+        "screenshotUrls": { "type": "array" },
+        "permissions": { "type": "array" },
+        "githubRepo": { "type": "string" },
+        "preferredOrientation": { "type": "string", "enum": ["auto", "portrait", "landscape"] },
+        "playerMode": { "type": "string", "enum": ["none", "single", "multiplayer"] },
+        "controls": { "type": "array" },
+        "ageRating": { "type": "string", "enum": ["Everyone", "Teen", "17+"] },
+        "usesAi": { "type": "boolean" },
+        "needsInternet": { "type": "boolean" },
+        "aiPlayLimitPerUser": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "broken_hidden", "removed"] },
+        "aiSafetyRiskLabel": { "type": "string" },
+        "aiSafetySummary": { "type": "string" },
+        "averageRating": { "type": "number" },
+        "ratingCount": { "type": "integer" },
+        "downloadCount": { "type": "integer" },
+        "recentDownloadCount": { "type": "integer" },
+        "isFeatured": { "type": "boolean" },
+        "sourceAccountId": { "type": "string" },
+        "sourceAccountLabel": { "type": "string" },
+        "sourceAccountEmail": { "type": "string" },
+        "sourceLink": { "type": "string" },
+        "embeddable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "developerId", "developerName", "name", "tagline", "packageName", "appType",
+        "isGame", "category", "description", "whatsNew", "versionName", "versionCode",
+        "sizeBytes", "apkUrl", "webUrl", "sha256Hash", "iconUrl", "screenshotUrls",
+        "permissions", "githubRepo", "preferredOrientation", "playerMode", "controls",
+        "ageRating", "usesAi", "needsInternet", "aiPlayLimitPerUser", "status",
+        "aiSafetyRiskLabel", "aiSafetySummary", "averageRating", "ratingCount",
+        "downloadCount", "recentDownloadCount", "isFeatured", "createdAt", "updatedAt"
+      ]
+    },
+    "AppVersion": {
+      "title": "AppVersion",
+      "description": "Immutable version record for updates and rollbacks.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "developerId": { "type": "string" },
+        "versionName": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "sha256Hash": { "type": "string" },
+        "apkUrl": { "type": "string" },
+        "webUrl": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "whatsNew": { "type": "string" },
+        "permissions": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "appId", "developerId", "versionName", "versionCode", "sha256Hash",
+        "apkUrl", "webUrl", "sizeBytes", "whatsNew", "permissions", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AppReview": {
+      "title": "AppReview",
+      "description": "User rating and review with optional developer reply.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "developerReply": { "type": "string" },
+        "helpfulCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "userId", "userName", "rating", "comment", "developerReply", "helpfulCount", "createdAt", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "User saved wishlist entry.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "appName": { "type": "string" },
+        "iconUrl": { "type": "string" },
+        "appType": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "appName", "createdAt"]
+    },
+    "DownloadRecord": {
+      "title": "DownloadRecord",
+      "description": "Verified download and install history entry.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "appName": { "type": "string" },
+        "packageName": { "type": "string" },
+        "versionName": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "verifiedSha256": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "appName", "packageName", "versionName", "versionCode", "verifiedSha256", "createdAt"]
+    },
+    "StoreNotification": {
+      "title": "StoreNotification",
+      "description": "User notification for updates and releases.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string", "enum": ["new_app", "app_update", "wishlist_update", "admin_notice"] },
+        "appId": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "type", "isRead", "createdAt"]
+    },
+    "DeveloperToken": {
+      "title": "DeveloperToken",
+      "description": "Hashed developer API token for publishing from Google AI Studio or GitHub Actions.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "tokenHash": { "type": "string" },
+        "tokenPrefix": { "type": "string" },
+        "revoked": { "type": "boolean" },
+        "githubRepo": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "tokenHash", "tokenPrefix", "revoked", "createdAt", "updatedAt"]
+    },
+    "AiPlayUsage": {
+      "title": "AiPlayUsage",
+      "description": "Per-user daily play counter for AI-powered games.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "playCountToday": { "type": "integer" },
+        "lastPlayedDay": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "playCountToday", "lastPlayedDay", "updatedAt"]
+    },
+    "AbuseReport": {
+      "title": "AbuseReport",
+      "description": "User-submitted trust & safety report for admin moderation.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "appName": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "reason": { "type": "string", "enum": ["malware", "scam", "copyright", "inappropriate", "broken_link", "other"] },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "appName", "reporterId", "reason", "details", "status", "createdAt", "updatedAt"]
+    },
+    "ConnectedAccount": {
+      "title": "ConnectedAccount",
+      "description": "Developer-connected Google AI Studio account label, Google email, and optional GitHub repository link.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "googleEmail": { "type": "string" },
+        "githubRepo": { "type": "string" },
+        "githubUsername": { "type": "string" },
+        "webhookSecretHash": { "type": "string" },
+        "webhookSecretPrefix": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "googleEmail", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles."
+    },
+    "/users/{userId}/connected_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/ConnectedAccount" },
+      "description": "Multi-account Google AI Studio source connections per developer."
+    },
+    "/users/{userId}/wishlist/{appId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "User wishlisted apps."
+    },
+    "/users/{userId}/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/DownloadRecord" },
+      "description": "User verified download history."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/StoreNotification" },
+      "description": "User store notifications."
+    },
+    "/users/{userId}/developer_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/DeveloperToken" },
+      "description": "Hashed developer publishing tokens."
+    },
+    "/users/{userId}/ai_play_usage/{appId}": {
+      "schema": { "$ref": "#/entities/AiPlayUsage" },
+      "description": "Per-user AI game play limits."
+    },
+    "/apps/{appId}": {
+      "schema": { "$ref": "#/entities/StoreApp" },
+      "description": "Store catalog of apps and games."
+    },
+    "/apps/{appId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/AppVersion" },
+      "description": "Version releases and rollback history for an app."
+    },
+    "/apps/{appId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/AppReview" },
+      "description": "Ratings and reviews for an app."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AbuseReport" },
+      "description": "Trust and safety abuse reports."
+    }
+  }
+}

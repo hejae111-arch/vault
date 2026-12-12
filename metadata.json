@@ -1,0 +1,6 @@
+{
+  "name": "Mike Vault",
+  "description": "JARVIS-inspired dark cyan HUD app and game store for Google AI Studio Android APKs and Cloud Run web apps, featuring developer publishing, AI safety scans, recommendations, voice search, QR sharing, and admin approval.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
